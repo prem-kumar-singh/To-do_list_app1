@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # To-Do List App
 
 A lightweight, responsive to-do list that runs directly in your browser. Add tasks, mark them complete, and remove completed items. Your list is saved in the browser with Local Storage, so it remains available when you return using the same browser.
@@ -33,3 +34,7 @@ Tasks are stored only in the browser's Local Storage on the device and browser w
 - HTML
 - CSS
 - Vanilla JavaScript
+=======
+# To-do_list_app1
+It is To_list_app
+>>>>>>> d2e48c07d92a5e9e5120ba2780ea78d343f48dbf
