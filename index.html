@@ -1,0 +1,352 @@
+<!DOCTYPE html> 
+<html lang="en"> 
+<head> 
+    <meta charset="UTF-8"> 
+    <meta name="viewport" content="width=device-width, initial-scale=1"> 
+    <title>To-Do List App</title> 
+    <style> 
+        :root { 
+            color-scheme: light; 
+            --page: #a9d9ee; 
+            --card: #eef9fd; 
+            --ink: #1c2a35; 
+            --muted: #6a7f8c; 
+            --line: #c9e2ee; 
+            --field: #fff; 
+            --teal: #1e8c85; 
+            --blue: #2b6fd6; 
+            --red: #e0634f; 
+        } 
+        * { 
+            box-sizing: border-box; 
+        } 
+        body { 
+            margin: 0; 
+            min-height: 100vh; 
+            background: var(--page); 
+            color: var(--ink); 
+            font: 500 17px/1.4 system-ui, Arial, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            padding: 32px 16px; 
+        } 
+        button, input { 
+            font: inherit; 
+            color: inherit; 
+        } 
+        :focus-visible { 
+            outline: 3px solid var(--blue); 
+            outline-offset: 2px; 
+        } 
+        .card { 
+            width: 100%; 
+            max-width: 420px; 
+            background: var(--card); 
+            border-radius: 24px; 
+            padding: 22px 20px 24px; 
+            box-shadow: 0 10px 30px rgba(20,60,90,.18); 
+        } 
+        h1 { 
+            margin: 0 0 18px; 
+            text-align: center; 
+            font-size: 27px; 
+            font-weight: 800; 
+        } 
+        .sr { 
+            position: absolute; 
+            width: 1px; 
+            height: 1px; 
+            overflow: hidden; 
+            clip: rect(0 0 0 0); 
+        } 
+        .input { 
+            width: 100%; 
+            padding: 13px 14px; 
+            border: 2px solid var(--line); 
+            border-radius: 12px; 
+            background: var(--field); 
+            margin-bottom: 12px; 
+        } 
+        .add { 
+            width: 100%; 
+            padding: 13px; 
+            border: 0; 
+            border-radius: 10px; 
+            background: var(--teal); 
+            color: #fff; 
+            font-weight: 700; 
+            cursor: pointer; 
+        } 
+        ul { 
+            list-style: none; 
+            margin: 16px 0; 
+            padding: 0; 
+            border: 2px solid var(--line); 
+            border-radius: 12px; 
+            background: var(--field); 
+            overflow: hidden; 
+        } 
+        li + li { 
+            border-top: 1px solid var(--line); 
+        } 
+        li label { 
+            display: flex; 
+            align-items: center; 
+            gap: 12px; 
+            padding: 11px 14px; 
+            cursor: pointer; 
+            font-weight: 600; 
+        } 
+        li input { 
+            width: 19px; 
+            height: 19px; 
+            margin: 0; 
+            accent-color: var(--teal); 
+            flex: none; 
+        } 
+        li span { 
+            overflow-wrap: anywhere; 
+        } 
+        li.done span { 
+            color: var(--muted); 
+            text-decoration: line-through; 
+        } 
+        .empty { 
+            padding: 18px 14px; 
+            color: var(--muted); 
+            text-align: center; 
+        } 
+        .row { 
+            display: flex; 
+            gap: 12px; 
+        } 
+        .row button { 
+            flex: 1; 
+            padding: 12px; 
+            border: 0; 
+            border-radius: 10px; 
+            color: #fff; 
+            font-weight: 700; 
+            cursor: pointer; 
+        } 
+        .complete { 
+            background: var(--blue); 
+        } 
+        .delete { 
+            background: var(--red); 
+        } 
+        .stats { 
+            margin: 16px 0 0; 
+            font-size: 14.5px; 
+            display: flex; 
+            gap: 14px; 
+            flex-wrap: wrap; 
+        } 
+        @media (prefers-color-scheme: dark) { 
+            :root { 
+                color-scheme: dark; 
+                --page: #0e2330; 
+                --card: #17313f; 
+                --ink: #e8f3f9; 
+                --muted: #8fa9b8; 
+                --line: #2b4a5b; 
+                --field: #10252f; 
+                --teal: #2aa59d; 
+                --blue: #4a8bef; 
+                --red: #e8765f; 
+            } 
+        } 
+        @media (prefers-reduced-motion: reduce) { 
+            * { 
+                transition: none !important; 
+            } 
+        } 
+    </style> 
+</head> 
+<body> 
+    <main class="card"> 
+        <h1>� To-Do List App</h1> 
+        <label class="sr" for="task">New task</label> 
+        <input 
+            class="input" 
+            id="task" 
+            maxlength="120" 
+            autocomplete="off" 
+            placeholder="Enter your task here..." 
+        > 
+        <button class="add" id="add"> 
+            ＋ Add Task 
+        </button> 
+        <ul id="list" aria-label="Tasks"></ul> 
+        <div class="row"> 
+            <button class="complete" id="complete"> 
+                ✓ Complete 
+            </button> 
+            <button class="delete" id="delete"> 
+                � Delete 
+            </button> 
+        </div> 
+        <p class="stats" id="stats" aria-live="polite"></p> 
+    </main> 
+    <script> 
+        (function () { 
+            "use strict"; 
+            // Local Storage key 
+            var KEY = "simple.todo.v1"; 
+            var tasks = []; 
+            // Get HTML elements 
+            function $(id) { 
+                return document.getElementById(id); 
+            } 
+            // Generate unique ID 
+            function uid() { 
+                return Date.now().toString(36) + 
+                    Math.random().toString(36).slice(2, 6); 
+            } 
+            // Save tasks 
+            function save() { 
+                try { 
+                    localStorage.setItem( 
+                        KEY, 
+                        JSON.stringify(tasks) 
+                    ); 
+                } catch (e) { 
+                    alert("Unable to save tasks in browser storage."); 
+                } 
+            } 
+            // Load saved tasks 
+            function load() { 
+                var r = null; 
+                try { 
+                    r = localStorage.getItem(KEY); 
+                } catch (e) { 
+                    tasks = []; 
+                    return; 
+                } 
+                if (r === null) { 
+                    tasks = []; 
+                    save(); 
+                    return; 
+                } 
+                try { 
+                    var a = JSON.parse(r); 
+                    tasks = Array.isArray(a) ? a : []; 
+                    tasks = tasks.filter(function (t) { 
+                        return t && 
+                            typeof t.id === "string" && 
+                            typeof t.text === "string" && 
+                            typeof t.done === "boolean"; 
+                    }); 
+                } catch (e) { 
+                    tasks = []; 
+                } 
+            } 
+            // Display all tasks 
+            function render() { 
+                var ul = $("list"); 
+                ul.innerHTML = ""; 
+                if (!tasks.length) { 
+                    var empty = document.createElement("li"); 
+                    empty.className = "empty"; 
+                    empty.textContent = 
+                        "No tasks yet. Type one above and tap Add Task."; 
+                    ul.appendChild(empty); 
+                } 
+                tasks.forEach(function (t) { 
+                    var li = document.createElement("li"); 
+                    if (t.done) { 
+                        li.className = "done"; 
+                    } 
+                    var lb = document.createElement("label"); 
+                    var cb = document.createElement("input"); 
+                    cb.type = "checkbox"; 
+                    cb.checked = t.done; 
+                    // Mark individual task completed 
+                    cb.addEventListener("change", function () { 
+                        t.done = cb.checked; 
+                        save(); 
+                        render(); 
+                    }); 
+                    var sp = document.createElement("span"); 
+                    sp.textContent = t.text; 
+                    lb.appendChild(cb); 
+                    lb.appendChild(sp); 
+                    li.appendChild(lb); 
+                    ul.appendChild(li); 
+                }); 
+                // Update task statistics 
+                var completed = tasks.filter(function (t) { 
+                    return t.done; 
+                }).length; 
+                $("stats").innerHTML = ""; 
+                [ 
+                    ["Total", tasks.length], 
+                    ["Completed", completed], 
+                    ["Incomplete", tasks.length - completed] 
+                ].forEach(function (s) { 
+                    var x = document.createElement("span"); 
+                    x.textContent = s[0] + ": " + s[1]; 
+                    $("stats").appendChild(x); 
+                }); 
+            } 
+            // Add new task 
+            function add() { 
+                var value = $("task").value.trim(); 
+                if (!value) { 
+                    $("task").focus(); 
+                    return; 
+                } 
+                tasks.push({ 
+                    id: uid(), 
+                    text: value, 
+                    done: false 
+                }); 
+                $("task").value = ""; 
+                save(); 
+                render(); 
+                $("task").focus(); 
+            } 
+            // Add button click 
+            $("add").addEventListener("click", add); 
+            // Enter key to add task 
+            $("task").addEventListener("keydown", function (e) { 
+                if (e.key === "Enter") { 
+                    e.preventDefault(); 
+                    add(); 
+                } 
+            }); 
+            // Complete all tasks 
+            $("complete").addEventListener("click", function () { 
+                tasks.forEach(function (t) { 
+                    t.done = true; 
+                }); 
+                save(); 
+                render(); 
+            }); 
+            // Delete completed tasks 
+            $("delete").addEventListener("click", function () { 
+                var completedTasks = tasks.filter(function (t) { 
+                    return t.done; 
+                }); 
+                if (!completedTasks.length) { 
+                    alert("There are no completed tasks to delete."); 
+                    return; 
+                } 
+                var confirmDelete = confirm( 
+                    "Delete all completed tasks?" 
+                ); 
+                if (confirmDelete) { 
+                    tasks = tasks.filter(function (t) { 
+                        return !t.done; 
+                    }); 
+                    save(); 
+                    render(); 
+                } 
+}); 
+// Load and display tasks 
+load(); 
+render(); 
+})(); 
+</script> 
+</body> 
+</html>
